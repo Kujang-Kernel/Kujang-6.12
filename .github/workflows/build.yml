@@ -45,6 +45,8 @@ jobs:
             CROSS_COMPILE="$GCC64_PATH/bin/aarch64-elf-" \
             CROSS_COMPILE_ARM32="$GCC32_PATH/bin/arm-eabi-" \
             gki_defconfig
+          kernel/scripts/config --file "$GITHUB_WORKSPACE/out/.config" -d DEBUG_INFO_BTF
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 olddefconfig
 
       - name: Build kernel
         run: |
