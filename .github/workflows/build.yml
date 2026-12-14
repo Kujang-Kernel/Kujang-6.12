@@ -1,0 +1,67 @@
+name: Build GKI 6.12 (sweet exploration)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc cpio flex bison git python-is-python3 tar \
+            aria2 perl wget curl lz4 libssl-dev libelf-dev libxml2 zstd lld dwarves
+
+      - name: Fetch GKI 6.12 source
+        run: |
+          git clone --depth 1 -b android16-6.12-2026-12 \
+            https://android.googlesource.com/kernel/common kernel
+
+      - name: Setup Neutron Clang
+        run: |
+          mkdir -p clang
+          cd clang
+          wget -q https://github.com/Neutron-Toolchains/clang-build-catalogue/releases/download/10032024/neutron-clang-10032024.tar.zst
+          tar -I zstd -xf neutron-clang-10032024.tar.zst
+          rm neutron-clang-10032024.tar.zst
+          echo "CLANG_PATH=$(find "$GITHUB_WORKSPACE/clang" -path '*/bin/clang' | head -1 | xargs dirname)" >> "$GITHUB_ENV"
+
+      - name: Setup GCC
+        run: |
+          git clone --depth=1 -b main https://github.com/greenforce-project/gcc-arm64 gcc64
+          git clone --depth=1 -b main https://github.com/greenforce-project/gcc-arm gcc32
+          echo "GCC64_PATH=$GITHUB_WORKSPACE/gcc64" >> "$GITHUB_ENV"
+          echo "GCC32_PATH=$GITHUB_WORKSPACE/gcc32" >> "$GITHUB_ENV"
+
+      - name: Defconfig
+        run: |
+          export PATH="$CLANG_PATH:$GCC64_PATH/bin:$GCC32_PATH/bin:$PATH"
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE="$GCC64_PATH/bin/aarch64-elf-" \
+            CROSS_COMPILE_ARM32="$GCC32_PATH/bin/arm-eabi-" \
+            gki_defconfig
+
+      - name: Build kernel
+        run: |
+          export PATH="$CLANG_PATH:$GCC64_PATH/bin:$GCC32_PATH/bin:$PATH"
+          make -j"$(nproc --all)" -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 \
+            LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE="$GCC64_PATH/bin/aarch64-elf-" \
+            CROSS_COMPILE_ARM32="$GCC32_PATH/bin/arm-eabi-" \
+            KCFLAGS="-Wno-error" \
+            Image.gz
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kujang-612-base
+          path: |
+            out/arch/arm64/boot/Image.gz
+            out/.config
+          if-no-files-found: error
