@@ -24,23 +24,7 @@ jobs:
           cp device/sweet/sm7150.dtsi device/sweet/sm7150-xiaomi-sweet.dts kernel/arch/arm64/boot/dts/qcom/
           grep -q 'sm7150-xiaomi-sweet.dtb' kernel/arch/arm64/boot/dts/qcom/Makefile || echo 'dtb-$(CONFIG_ARCH_QCOM) += sm7150-xiaomi-sweet.dtb' >> kernel/arch/arm64/boot/dts/qcom/Makefile
           cp kernel/arch/arm64/configs/gki_defconfig kernel/arch/arm64/configs/vendor/sweet_defconfig
-          python3 - <<'PY'
-p='kernel/include/dt-bindings/power/qcom-rpmpd.h'
-t=open(p).read()
-block='''/* SM7150 Power Domain Indexes */
-#define SM7150_CX\t0
-#define SM7150_CX_AO\t1
-#define SM7150_GFX\t2
-#define SM7150_LCX\t3
-#define SM7150_LMX\t4
-#define SM7150_MSS\t5
-#define SM7150_MX\t6
-#define SM7150_MX_AO\t7
-'''
-if 'SM7150_CX' not in t:
-    i=t.rfind('#endif')
-    open(p,'w').write(t[:i]+block+t[i:])
-PY
+          sed -i '$i /* SM7150 Power Domain Indexes */\n#define SM7150_CX 0\n#define SM7150_CX_AO 1\n#define SM7150_GFX 2\n#define SM7150_LCX 3\n#define SM7150_LMX 4\n#define SM7150_MSS 5\n#define SM7150_MX 6\n#define SM7150_MX_AO 7' kernel/include/dt-bindings/power/qcom-rpmpd.h
 
       - name: Setup Neutron Clang
         run: |
