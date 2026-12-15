@@ -14,7 +14,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq bc cpio flex bison git python-is-python3 tar \
-            aria2 perl wget curl lz4 libssl-dev libelf-dev libxml2 zstd lld dwarves libdw-dev
+            aria2 perl wget curl lz4 libssl-dev libelf-dev libxml2 zstd lld dwarves libdw-dev zip
 
       - name: Fetch GKI 6.12 source
         run: |
@@ -66,11 +66,22 @@ jobs:
             KCFLAGS="-Wno-error" \
             Image.gz dtbs
 
+      - name: Package AnyKernel3
+        run: |
+          git clone --depth=1 -b Kujang-Kernel https://github.com/Kujang-Kernel/Anykernel3.git AnyKernel3
+          DTB=out/arch/arm64/boot/dts/qcom/sm7150-xiaomi-sweet.dtb
+          test -f "$DTB" || { echo "DTB tidak ada"; exit 1; }
+          cat out/arch/arm64/boot/Image.gz "$DTB" > AnyKernel3/Image.gz-dtb
+          sed -i 's|^kernel.string=.*|kernel.string=Kujang GKI 6.12 Sweet TEST|' AnyKernel3/anykernel.sh
+          cd AnyKernel3
+          zip -r ../Kujang-612-sweet-test.zip . -x '.git/*'
+          cd ..
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kujang-612-base
+          name: kujang-612-sweet-test
           path: |
-            out/arch/arm64/boot/Image.gz
+            Kujang-612-sweet-test.zip
             out/.config
           if-no-files-found: error
