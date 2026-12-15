@@ -20,6 +20,10 @@ jobs:
         run: |
           git clone --depth 1 -b android16-6.12-2026-12 \
             https://android.googlesource.com/kernel/common kernel
+          mkdir -p kernel/arch/arm64/boot/dts/qcom kernel/arch/arm64/configs/vendor
+          cp device/sweet/sm7150.dtsi device/sweet/sm7150-xiaomi-sweet.dts kernel/arch/arm64/boot/dts/qcom/
+          grep -q 'sm7150-xiaomi-sweet.dtb' kernel/arch/arm64/boot/dts/qcom/Makefile || echo 'dtb-$(CONFIG_ARCH_QCOM) += sm7150-xiaomi-sweet.dtb' >> kernel/arch/arm64/boot/dts/qcom/Makefile
+          cp kernel/arch/arm64/configs/gki_defconfig kernel/arch/arm64/configs/vendor/sweet_defconfig
 
       - name: Setup Neutron Clang
         run: |
@@ -44,7 +48,7 @@ jobs:
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE="$GCC64_PATH/bin/aarch64-elf-" \
             CROSS_COMPILE_ARM32="$GCC32_PATH/bin/arm-eabi-" \
-            gki_defconfig
+            vendor/sweet_defconfig
           kernel/scripts/config --file "$GITHUB_WORKSPACE/out/.config" -d DEBUG_INFO_BTF
           make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 olddefconfig
 
@@ -57,7 +61,7 @@ jobs:
             CROSS_COMPILE="$GCC64_PATH/bin/aarch64-elf-" \
             CROSS_COMPILE_ARM32="$GCC32_PATH/bin/arm-eabi-" \
             KCFLAGS="-Wno-error" \
-            Image.gz
+            Image.gz dtbs
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
