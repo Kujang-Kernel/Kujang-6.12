@@ -25,7 +25,8 @@ jobs:
           grep -q 'sm7150-xiaomi-sweet.dtb' kernel/arch/arm64/boot/dts/qcom/Makefile || echo 'dtb-$(CONFIG_ARCH_QCOM) += sm7150-xiaomi-sweet.dtb' >> kernel/arch/arm64/boot/dts/qcom/Makefile
           cp kernel/arch/arm64/configs/gki_defconfig kernel/arch/arm64/configs/vendor/sweet_defconfig
           sed -i '$i /* SM7150 Power Domain Indexes */\n#define SM7150_CX 0\n#define SM7150_CX_AO 1\n#define SM7150_GFX 2\n#define SM7150_LCX 3\n#define SM7150_LMX 4\n#define SM7150_MSS 5\n#define SM7150_MX 6\n#define SM7150_MX_AO 7' kernel/include/dt-bindings/power/qcom-rpmpd.h
-          sed -i '$i #define GCC_GPU_CFG_AHB_CLK 37' kernel/include/dt-bindings/clock/qcom,sm7150-gcc.h
+          sed -i '$i #define GCC_GPU_CFG_AHB_CLK 37\n#define GCC_DISP_AHB_CLK 25' kernel/include/dt-bindings/clock/qcom,sm7150-gcc.h
+          sed -i '$i #define DISP_CC_MDSS_AHB_CLK 2\n#define DISP_CC_MDSS_MDP_CLK 27\n#define DISP_CC_MDSS_ROT_CLK 35\n#define DISP_CC_MDSS_MDP_LUT_CLK 29\n#define DISP_CC_MDSS_VSYNC_CLK 38\n#define DISP_CC_MDSS_BYTE0_CLK 4\n#define DISP_CC_MDSS_BYTE0_INTF_CLK 7\n#define DISP_CC_MDSS_PCLK0_CLK 31\n#define DISP_CC_MDSS_ESC0_CLK 23\n#define DISP_CC_MDSS_BYTE0_CLK_SRC 5\n#define DISP_CC_MDSS_PCLK0_CLK_SRC 32' kernel/include/dt-bindings/clock/qcom,sm7150-dispcc.h
 
       - name: Setup Neutron Clang
         run: |
